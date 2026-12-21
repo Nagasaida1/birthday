@@ -8,11 +8,9 @@ import { prefersReducedMotion } from '../lib/motion'
 import { useStory } from '../lib/story'
 import { FloatingHearts, Sparkles } from './Decor'
 
-type Answer = 'ask' | 'yes' | 'no'
+type Answer = 'ask' | 'yes'
 
 const TEASES = ['Hehe, too slow! 🙈', 'Try again! 😂', 'Catch me if you can! ❤️', 'Nope, not this way! 🙈', 'Almost! 😜']
-/** How many times NO escapes a finger before a phone lets her catch it (touch has no keyboard). */
-const TOUCH_ESCAPES = 5
 /** Distance in px at which an approaching mouse makes NO run. */
 const NEAR = 70
 
@@ -47,16 +45,14 @@ const panel = {
 
 /**
  * The very last surprise: asks Hari, sweetly, whether she'll accept an Instagram
- * follow request. Yes celebrates. No playfully runs away from the mouse and from
- * taps, but is always reachable by keyboard (Tab + Enter), and on phones lets
- * itself be caught after a few tries; it then gets a kind, respectful reply.
+ * follow request. Yes celebrates. No is just for fun: it runs away from the
+ * mouse, from taps and from Enter, so it can never actually be chosen.
  */
 export default function InstagramAsk() {
   const { go } = useStory()
   const [answer, setAnswer] = useState<Answer>('ask')
   const [noOffset, setNoOffset] = useState({ x: 0, y: 0 })
   const [tease, setTease] = useState<{ id: number; text: string } | null>(null)
-  const touchEscapes = useRef(0)
   const lastEscape = useRef(0)
   const lastTease = useRef(-1)
   const sectionRef = useRef<HTMLElement>(null)
@@ -135,27 +131,16 @@ export default function InstagramAsk() {
     if (Math.hypot(dx, dy) < NEAR) escape()
   }
 
-  /** A press on NO (mouse or finger): escape before the click can complete. */
+  /** A press on NO (mouse or finger): it escapes before the click can complete. */
   const onNoPointerDown = (e: PointerEvent<HTMLButtonElement>) => {
-    if (e.pointerType === 'mouse') {
-      e.preventDefault()
-      escape()
-    } else if (touchEscapes.current < TOUCH_ESCAPES) {
-      touchEscapes.current += 1
-      escape()
-    }
+    if (e.pointerType === 'mouse') e.preventDefault()
+    escape()
   }
 
-  /**
-   * Keyboard (Enter / Space gives detail 0) always picks NO, so it's never out
-   * of reach. Pointer clicks only count once a phone has let her catch it.
-   */
+  /** NO can never actually be chosen: a click or Enter just makes it run again. */
   const onNoClick = (e: MouseEvent<HTMLButtonElement>) => {
-    if (e.detail === 0 || touchEscapes.current >= TOUCH_ESCAPES) {
-      sayNo()
-      return
-    }
     e.preventDefault()
+    if (e.detail === 0) escape()
   }
 
   const sayYes = () => {
@@ -170,11 +155,6 @@ export default function InstagramAsk() {
     window.setTimeout(() => setAnswer('yes'), reduced ? 0 : 750)
   }
 
-  const sayNo = () => {
-    setTease(null)
-    setNoOffset({ x: 0, y: 0 })
-    setAnswer('no')
-  }
 
   const backButton = (
     <button type="button" onClick={() => go(0)} className="btn-primary mt-9">
@@ -320,43 +300,10 @@ export default function InstagramAsk() {
           </m.div>
         )}
 
-        {answer === 'no' && (
-          <m.div
-            key="no"
-            {...panel}
-            transition={{ duration: reduced ? 0 : 0.7, ease }}
-            className="relative mx-auto flex max-w-xl flex-col items-center"
-          >
-            <div className="text-6xl sm:text-7xl" aria-hidden="true">
-              😊
-            </div>
-            <h2
-              id="ask-title"
-              ref={heading}
-              tabIndex={-1}
-              className="title-script mt-4 text-[clamp(2.3rem,9vw,3.8rem)] leading-tight outline-none"
-            >
-              {T.no[0]}
-            </h2>
-            <div className="glass mt-6 w-full max-w-md rounded-[2rem] px-6 py-6 sm:px-8">
-              {T.no.slice(1).map((line, i) => (
-                <p
-                  key={line}
-                  className={`text-[clamp(1rem,3.9vw,1.12rem)] leading-relaxed ${
-                    i === T.no.length - 2 ? 'mt-3 font-serif text-[1.2rem] italic text-rosegold-deep' : 'text-ink-soft'
-                  }`}
-                >
-                  {line}
-                </p>
-              ))}
-            </div>
-            {backButton}
-          </m.div>
-        )}
       </AnimatePresence>
 
       <p className="sr-only" aria-live="polite">
-        {answer === 'yes' ? T.yes.join(' ') : answer === 'no' ? T.no.join(' ') : ''}
+        {answer === 'yes' ? T.yes.join(' ') : ''}
       </p>
     </section>
   )

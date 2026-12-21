@@ -48,9 +48,4 @@ export const INSTAGRAM_ASK = {
     'Looking forward to connecting with you there!',
     'You just made me smile a little more today. ❤️✨',
   ],
-  no: [
-    `No worries at all, ${NAME}! 😊`,
-    'I completely understand. Thank you for taking the time to explore my little surprise.',
-    'Keep smiling and have a wonderful year ahead! ❤️',
-  ],
 }
