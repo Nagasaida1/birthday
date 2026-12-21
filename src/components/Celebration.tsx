@@ -6,12 +6,14 @@ import { NAME } from '../content'
 import Balloons from './Balloons'
 import Cake from './Cake'
 import { Sparkles, SplitChars } from './Decor'
+import { useChapterDone } from '../lib/story'
 
 /** The big birthday moment: animated heading, confetti, balloons and a cake to blow out. */
 export default function Celebration() {
   const root = useRef<HTMLElement>(null)
   const [lit, setLit] = useState(true)
   const [puff, setPuff] = useState(0)
+  useChapterDone(!lit)
 
   useLayoutEffect(() => {
     const reduce = prefersReducedMotion()

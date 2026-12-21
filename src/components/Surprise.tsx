@@ -6,6 +6,7 @@ import { spawnHearts } from '../lib/hearts'
 import { useScrollReveal } from '../lib/useScrollReveal'
 import { NAME, SURPRISE_MESSAGE } from '../content'
 import { FloatingHearts, HeartIcon } from './Decor'
+import { useChapterDone } from '../lib/story'
 
 /** A gift card that flips open in 3D to reveal a hidden note. */
 export default function Surprise() {
@@ -13,6 +14,7 @@ export default function Surprise() {
   const cardRef = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
   const [revealedOnce, setRevealedOnce] = useState(false)
+  useChapterDone(revealedOnce)
   useScrollReveal(root)
 
   const toggle = () => {

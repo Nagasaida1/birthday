@@ -7,6 +7,7 @@ import { popSound } from '../lib/sfx'
 import { useScrollReveal } from '../lib/useScrollReveal'
 import { BalloonSvg } from './Balloons'
 import { Sparkles } from './Decor'
+import { useChapterDone } from '../lib/story'
 
 const COLORS: [string, string][] = [
   ['#fbd3dc', '#e88aa2'],
@@ -20,6 +21,7 @@ const COLORS: [string, string][] = [
 export default function PopBalloons() {
   const root = useRef<HTMLElement>(null)
   const [popped, setPopped] = useState<boolean[]>(() => BALLOON_WORDS.map(() => false))
+  useChapterDone(popped.every(Boolean))
   useScrollReveal(root)
 
   const all = popped.every(Boolean)

@@ -4,6 +4,7 @@ import { prefersReducedMotion } from '../lib/motion'
 import { useScrollReveal } from '../lib/useScrollReveal'
 import { BIRTHDAY_MESSAGE, NAME } from '../content'
 import { HeartIcon } from './Decor'
+import { useChapterDone } from '../lib/story'
 
 /** Split into user-perceived characters so emoji never break mid-typing. */
 function graphemes(text: string): string[] {
@@ -33,6 +34,7 @@ export default function Message() {
   const [started, setStarted] = useState(false)
   const [count, setCount] = useState(0)
   const done = count >= total
+  useChapterDone(started && done)
 
   // Envelope → opening → letter. Typing begins once the letter has unfolded.
   const [phase, setPhase] = useState<'sealed' | 'opening' | 'open'>('sealed')

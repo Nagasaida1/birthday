@@ -3,6 +3,7 @@ import { RotateCcw, Sparkles as SparkleIcon } from 'lucide-react'
 import { gsap, prefersReducedMotion, seeded } from '../lib/motion'
 import { NAME, TREE_WISHES } from '../content'
 import { fireConfetti } from '../lib/confetti'
+import { useChapterDone } from '../lib/story'
 
 /* ---------- Geometry (SVG viewBox 400 x 460, ground at y = 440) ---------- */
 
@@ -66,6 +67,7 @@ export default function HeartTree() {
   const petals = useRef<HTMLDivElement>(null)
   const [stage, setStage] = useState<Stage>('seed')
   const [wish, setWish] = useState(-1)
+  useChapterDone(stage === 'grown')
   const leaves = useMemo(() => makeCanopy(250), [])
 
   /** Put every part back in its "not grown yet" state. */

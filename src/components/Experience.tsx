@@ -42,19 +42,29 @@ export default function Experience() {
       }),
     [count],
   )
+  // Chapters she has finished. Continue only appears once the current one is done,
+  // so nothing can be skipped before it has been seen.
+  const [done, setDone] = useState<Set<number>>(() => new Set())
+  const isDone = done.has(index)
+  const furthest = Math.max(index, ...Array.from(done, (i) => i + 1))
+  const completeAt = useCallback(
+    (i: number) => setDone((d) => (d.has(i) ? d : new Set(d).add(i))),
+    [],
+  )
+  const complete = useCallback(() => completeAt(index), [completeAt, index])
   const next = useCallback(() => go(index + 1), [go, index])
-  const story = useMemo(() => ({ index, count, go, next }), [index, count, go, next])
+  const story = useMemo(() => ({ index, count, go, next, complete }), [index, count, go, next, complete])
 
   // Keyboard: ← / → move between chapters.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
-      if (e.key === 'ArrowRight') go(index + 1 < count ? index + 1 : index)
+      if (e.key === 'ArrowRight' && isDone && index + 1 < count) go(index + 1)
       if (e.key === 'ArrowLeft' && index > 0) go(index - 1)
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [go, index, count])
+  }, [go, index, count, isDone])
 
   const last = index === count - 1
   const chapter = CHAPTERS[index]
@@ -76,7 +86,11 @@ export default function Experience() {
               aria-label={`Chapter ${index + 1} of ${count}: ${chapter.label}`}
               role="region"
             >
-              {chapter.render()}
+              {/* Each chapter gets its own context, fixed to its own index, so a chapter
+                  that is still fading out can never mark the next one as finished. */}
+              <StoryContext.Provider value={{ ...story, complete: () => completeAt(index) }}>
+                {chapter.render()}
+              </StoryContext.Provider>
             </m.div>
           </AnimatePresence>
         </main>
@@ -103,6 +117,7 @@ export default function Experience() {
                 <button
                   type="button"
                   onClick={() => go(i)}
+                  disabled={i > furthest}
                   aria-label={`Go to ${c.label}`}
                   aria-current={i === index ? 'step' : undefined}
                   className={`h-2 rounded-full transition-all duration-500 ${
@@ -119,7 +134,18 @@ export default function Experience() {
           className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4"
           style={{ paddingBottom: 'max(1.1rem, env(safe-area-inset-bottom))' }}
         >
-          <button type="button" onClick={() => go(last ? 0 : index + 1)} className="btn-primary pointer-events-auto min-w-[11rem]">
+          <AnimatePresence>
+          {isDone && (
+          <m.button
+            key={`continue-${index}`}
+            type="button"
+            onClick={() => go(last ? 0 : index + 1)}
+            className="btn-primary pointer-events-auto min-w-[11rem]"
+            initial={{ opacity: 0, y: 24, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 16, scale: 0.95 }}
+            transition={{ duration: 0.5, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+          >
             {last ? (
               <>
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
@@ -131,7 +157,9 @@ export default function Experience() {
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </>
             )}
-          </button>
+          </m.button>
+          )}
+          </AnimatePresence>
         </div>
       </StoryContext.Provider>
     </LazyMotion>

@@ -4,9 +4,11 @@ import { celebrate } from '../lib/confetti'
 import { useScrollReveal } from '../lib/useScrollReveal'
 import { NAME } from '../content'
 import { FloatingHearts, HeartIcon, Sparkles } from './Decor'
+import { useChapterDone } from '../lib/story'
 
 /** The closing chapter: a warm goodbye with one more burst of celebration. */
 export default function Finale() {
+  useChapterDone(true)
   const root = useRef<HTMLElement>(null)
   useScrollReveal(root)
 
