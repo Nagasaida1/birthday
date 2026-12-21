@@ -8,6 +8,7 @@ import Message from './Message'
 import HeartTree from './HeartTree'
 import Surprise from './Surprise'
 import Finale from './Finale'
+import InstagramAsk from './InstagramAsk'
 
 type Chapter = { key: string; label: string; render: () => ReactNode }
 
@@ -18,6 +19,9 @@ const CHAPTERS: Chapter[] = [
   { key: 'tree', label: 'The heart tree', render: () => <HeartTree /> },
   { key: 'gift', label: 'A little gift', render: () => <Surprise /> },
   { key: 'love', label: 'With love', render: () => <Finale /> },
+  // The last surprise has its own "Back to Birthday Surprise" button, so it never
+  // marks itself done and the bottom Continue bar stays hidden here.
+  { key: 'ask', label: 'One last little thing', render: () => <InstagramAsk /> },
 ]
 
 const variants = {
@@ -120,9 +124,8 @@ export default function Experience() {
                   disabled={i > furthest}
                   aria-label={`Go to ${c.label}`}
                   aria-current={i === index ? 'step' : undefined}
-                  className={`h-2 rounded-full transition-all duration-500 ${
-                    i === index ? 'w-6 bg-rosegold-deep' : i < index ? 'w-2 bg-blush-400' : 'w-2 bg-rosegold/25 hover:bg-rosegold/45'
-                  }`}
+                  className={`h-2 rounded-full transition-all duration-500 ${i === index ? 'w-6 bg-rosegold-deep' : i < index ? 'w-2 bg-blush-400' : 'w-2 bg-rosegold/25 hover:bg-rosegold/45'
+                    }`}
                 />
               </li>
             ))}
@@ -135,30 +138,30 @@ export default function Experience() {
           style={{ paddingBottom: 'max(1.1rem, env(safe-area-inset-bottom))' }}
         >
           <AnimatePresence>
-          {isDone && (
-          <m.button
-            key={`continue-${index}`}
-            type="button"
-            onClick={() => go(last ? 0 : index + 1)}
-            className="btn-primary pointer-events-auto min-w-[11rem]"
-            initial={{ opacity: 0, y: 24, scale: 0.9 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 16, scale: 0.95 }}
-            transition={{ duration: 0.5, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-          >
-            {last ? (
-              <>
-                <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                Start again
-              </>
-            ) : (
-              <>
-                Continue
-                <ChevronRight className="h-4 w-4" aria-hidden="true" />
-              </>
+            {isDone && (
+              <m.button
+                key={`continue-${index}`}
+                type="button"
+                onClick={() => go(last ? 0 : index + 1)}
+                className="btn-primary pointer-events-auto min-w-[11rem]"
+                initial={{ opacity: 0, y: 24, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 16, scale: 0.95 }}
+                transition={{ duration: 0.5, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {last ? (
+                  <>
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                    Start again
+                  </>
+                ) : (
+                  <>
+                    Continue
+                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                  </>
+                )}
+              </m.button>
             )}
-          </m.button>
-          )}
           </AnimatePresence>
         </div>
       </StoryContext.Provider>
