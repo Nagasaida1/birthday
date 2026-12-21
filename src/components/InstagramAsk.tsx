@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react'
-import { AnimatePresence, m } from 'framer-motion'
+import { AnimatePresence, m, useAnimationControls } from 'framer-motion'
 import { Cake } from 'lucide-react'
 import { INSTAGRAM_ASK as T } from '../content'
 import { celebrate, fireConfetti } from '../lib/confetti'
@@ -51,12 +51,15 @@ const panel = {
 export default function InstagramAsk() {
   const { go } = useStory()
   const [answer, setAnswer] = useState<Answer>('ask')
-  const [noOffset, setNoOffset] = useState({ x: 0, y: 0 })
+  // NO is moved imperatively, so every single jump is guaranteed to start.
+  const noControls = useAnimationControls()
   const [tease, setTease] = useState<{ id: number; text: string } | null>(null)
   const lastEscape = useRef(0)
   const lastTease = useRef(-1)
   const sectionRef = useRef<HTMLElement>(null)
   const noRef = useRef<HTMLDivElement>(null)
+  /** NO's untransformed home spot beside YES; every jump is measured from here. */
+  const noHome = useRef<HTMLDivElement>(null)
   const yesRef = useRef<HTMLButtonElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const reduced = prefersReducedMotion()
@@ -79,38 +82,52 @@ export default function InstagramAsk() {
    */
   const escape = () => {
     const el = noRef.current
-    if (!el) return
+    const home = noHome.current
+    if (!el || !home) return
     const now = performance.now()
     if (now - lastEscape.current < 180) return
     lastEscape.current = now
 
+    // Where it is right now (it may still be mid-jump), and its home spot.
     const r = el.getBoundingClientRect()
-    // Where the button sits with no offset applied.
-    const baseX = r.left - noOffset.x
-    const baseY = r.top - noOffset.y
+    const h = home.getBoundingClientRect()
+    const baseX = h.left
+    const baseY = h.top
     const vw = window.innerWidth
     const vh = window.innerHeight
     const pad = 12
     const top = 84 // clear of the progress bar and music button
     const bubble = 44 // room above for the little message
-    const avoid = Array.from(sectionRef.current?.querySelectorAll('[data-avoid]') ?? []).map((n) =>
-      n.getBoundingClientRect(),
-    )
+    // On phones the card and text fill most of the screen, so there NO may land
+    // over the card and smaller lines, and only keeps off YES and the heading.
+    const phone = vw < 640 || window.matchMedia('(pointer: coarse)').matches
+    const avoid = Array.from(
+      sectionRef.current?.querySelectorAll(phone ? '[data-avoid="hard"]' : '[data-avoid]') ?? [],
+    ).map((n) => n.getBoundingClientRect())
     const hits = (x: number, y: number) =>
       avoid.some(
         (a) => x < a.right + pad && x + r.width > a.left - pad && y - bubble < a.bottom + pad && y + r.height > a.top - pad,
       )
 
     let pick: { x: number; y: number } | null = null
-    for (let i = 0; i < 80 && !pick; i++) {
+    for (let i = 0; i < 120 && !pick; i++) {
       const x = pad + Math.random() * Math.max(0, vw - r.width - pad * 2)
       const y = top + bubble + Math.random() * Math.max(0, vh - r.height - top - bubble - pad * 2)
-      const far = Math.hypot(x - r.left, y - r.top) > Math.min(140, vw / 3)
+      // Big, unpredictable jumps: on phones at least a third of the screen away.
+      const far = Math.hypot(x - r.left, y - r.top) > (phone ? Math.max(vw, vh) / 3 : Math.min(140, vw / 3))
       if (far && !hits(x, y)) pick = { x, y }
     }
     // Nowhere free (very small screens): just hop back home beside YES.
     const target = pick ?? { x: baseX, y: baseY }
-    setNoOffset({ x: target.x - baseX, y: target.y - baseY })
+    noControls.start({
+      x: target.x - baseX,
+      y: target.y - baseY,
+      transition: reduced
+        ? { duration: 0 }
+        : phone
+          ? { type: 'spring', stiffness: 900, damping: 38, mass: 0.45 } // snappy on phones
+          : { type: 'spring', stiffness: 380, damping: 22, mass: 0.7 },
+    })
 
     // A tiny tease now and then, never the same one twice in a row.
     if (Math.random() < 0.6) {
@@ -181,7 +198,7 @@ export default function InstagramAsk() {
             transition={{ duration: reduced ? 0 : 0.7, ease }}
             className="relative mx-auto flex w-full max-w-xl flex-col items-center"
           >
-            <h2 id="ask-title" data-avoid className="title-script text-[clamp(2.1rem,8.5vw,3.8rem)] leading-tight">
+            <h2 id="ask-title" data-avoid="hard" className="title-script text-[clamp(2.1rem,8.5vw,3.8rem)] leading-tight">
               {T.title}
             </h2>
             <p data-avoid className="mx-auto mt-4 max-w-md text-[clamp(1rem,3.8vw,1.12rem)] leading-relaxed text-ink-soft">
@@ -212,7 +229,7 @@ export default function InstagramAsk() {
               <div className="mt-7 flex flex-wrap items-center justify-center gap-4">
                 <m.button
                   ref={yesRef}
-                  data-avoid
+                  data-avoid="hard"
                   type="button"
                   onClick={sayYes}
                   className="btn-primary min-w-[8.5rem] text-base"
@@ -221,11 +238,12 @@ export default function InstagramAsk() {
                 >
                   YES ❤️
                 </m.button>
+                <div ref={noHome} className="relative">
                 <m.div
                   ref={noRef}
                   className="relative z-30"
-                  animate={{ x: noOffset.x, y: noOffset.y }}
-                  transition={reduced ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 22, mass: 0.7 }}
+                  initial={{ x: 0, y: 0 }}
+                  animate={noControls}
                 >
                   <AnimatePresence>
                     {tease && (
@@ -251,6 +269,7 @@ export default function InstagramAsk() {
                     NO 🙈
                   </button>
                 </m.div>
+                </div>
               </div>
             </m.div>
           </m.div>
